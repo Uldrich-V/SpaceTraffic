@@ -1,20 +1,180 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             x:Class="SpaceTraffic.MainView">
-    
-    <Grid>
-        <!-- Pozadí vesmíru a plátno pro vykreslování -->
-        <Canvas Name="SpaceCanvas" Background="#0A0A1E" ClipToBounds="True" />
+             x:Class="SpaceTraffic.MainView"
+             Focusable="True"
+             KeyDown="MainView_KeyDown">
+
+    <Grid ColumnDefinitions="*, 290" Background="#070716">
         
-        <!-- Zobrazení simulačního času a stavu v levém horním rohu -->
-        <Border HorizontalAlignment="Left" VerticalAlignment="Top" Margin="15" 
-                Background="#CC101020" CornerRadius="6" Padding="12,8">
-            <StackPanel Spacing="3">
-                <TextBlock Text="Simulační čas:" Foreground="#A0A0B0" FontSize="11" />
-                <TextBlock Name="SimulationTimeText" Text="21. 09. 2026" Foreground="White" FontSize="16" FontWeight="Bold" />
-                <TextBlock Name="SimStatusText" Text="Simulace běží (1s = 1 den)" Foreground="#00FFCC" FontSize="11" Margin="0,3,0,0"/>
-            </StackPanel>
+        <!-- LEVÁ ČÁST: Hlavní mapa vesmírné soustavy -->
+        <Grid Grid.Column="0">
+            <!-- Plátno pro heat-mapu, dráhy, tělesa, trajektorie a lodě -->
+            <Canvas Name="SpaceCanvas" Background="#0A0A1E" ClipToBounds="True"
+                    PointerPressed="SpaceCanvas_PointerPressed"
+                    PointerMoved="SpaceCanvas_PointerMoved"
+                    PointerReleased="SpaceCanvas_PointerReleased"
+                    PointerWheelChanged="SpaceCanvas_PointerWheelChanged" />
+
+            <!-- Simulační čas v levém horním rohu -->
+            <Border HorizontalAlignment="Left" VerticalAlignment="Top" Margin="12"
+                    Background="#D0101226" BorderBrush="#30FFFFFF" BorderThickness="1"
+                    CornerRadius="6" Padding="12,8" IsHitTestVisible="False">
+                <StackPanel Spacing="2">
+                    <TextBlock Text="Simulační čas:" Foreground="#A0A0B8" FontSize="11" />
+                    <TextBlock Name="SimulationTimeText" Text="21. 09. 2026" Foreground="White" FontSize="16" FontWeight="Bold" />
+                    <TextBlock Name="SimStatusText" Text="Rychlost: 1.0x" Foreground="#00FFCC" FontSize="11" Margin="0,2,0,0" />
+                </StackPanel>
+            </Border>
+
+            <!-- Ovládání přiblížení (Zoom & Pan) a Export do SVG v pravém horním rohu mapy -->
+            <Border HorizontalAlignment="Right" VerticalAlignment="Top" Margin="12"
+                    Background="#D0101226" BorderBrush="#30FFFFFF" BorderThickness="1"
+                    CornerRadius="6" Padding="8,6">
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                    <Button Content="+" Click="ZoomInButton_Click" Padding="8,3" FontSize="12" FontWeight="Bold" ToolTip.Tip="Přiblížit" />
+                    <TextBlock Name="ZoomLevelText" Text="100%" Foreground="#00FFCC" FontSize="11" FontWeight="Bold"
+                               VerticalAlignment="Center" Width="38" TextAlignment="Center" />
+                    <Button Content="-" Click="ZoomOutButton_Click" Padding="8,3" FontSize="12" FontWeight="Bold" ToolTip.Tip="Oddálit" />
+                    <Button Content="Reset" Click="ResetViewButton_Click" Padding="7,3" FontSize="11" ToolTip.Tip="Obnovit výchozí pohled" />
+                    <Border Width="1" Background="#30FFFFFF" Margin="2,0" />
+                    <Button Content="Export SVG" Click="ExportSvgButton_Click" Padding="8,3" FontSize="11"
+                            Background="#1E3A5F" Foreground="White" ToolTip.Tip="Uložit zjednodušený vektorový stav do SVG" />
+                </StackPanel>
+            </Border>
+
+            <!-- Krátká nápověda v levém dolním rohu -->
+            <Border HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="12"
+                    Background="#B0101226" CornerRadius="5" Padding="8,5" IsHitTestVisible="False">
+                <TextBlock Name="BottomHintText"
+                           Text="Levé tlačítko: výběr • Pravé tažení / kolečko: posun a zoom • [M]: Heat-mapa"
+                           Foreground="#B0B0C8" FontSize="11" />
+            </Border>
+        </Grid>
+
+        <!-- PRAVÝ POSTRANNÍ PANEL -->
+        <Border Grid.Column="1" Background="#101226" BorderBrush="#28FFFFFF" BorderThickness="1,0,0,0" Padding="10">
+            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                <StackPanel Spacing="10">
+
+                    <!-- 1. OVLÁDÁNÍ RYCHLOSTI SIMULACE -->
+                    <Border Background="#181B36" BorderBrush="#25FFFFFF" BorderThickness="1" CornerRadius="6" Padding="10">
+                        <StackPanel Spacing="8">
+                            <TextBlock Text="Rychlost simulace" Foreground="White" FontWeight="Bold" FontSize="13" />
+                            
+                            <Grid ColumnDefinitions="Auto, *, Auto">
+                                <Button Name="PauseButton" Grid.Column="0" Content="⏸ Pauza"
+                                        Click="PauseButton_Click" Padding="8,4" FontSize="11" />
+                                <Slider Name="SpeedSlider" Grid.Column="1" Minimum="0.25" Maximum="10.0" Value="1.0"
+                                        Margin="8,0" VerticalAlignment="Center"
+                                        ValueChanged="SpeedSlider_ValueChanged" />
+                                <TextBlock Name="SpeedValueText" Grid.Column="2" Text="1.0x"
+                                           Foreground="#00FFCC" FontWeight="Bold" FontSize="12"
+                                           VerticalAlignment="Center" Width="38" TextAlignment="Right" />
+                            </Grid>
+
+                            <StackPanel Orientation="Horizontal" Spacing="4" HorizontalAlignment="Center">
+                                <Button Content="0.5x" Tag="0.5" Click="SpeedPreset_Click" Padding="6,2" FontSize="11" />
+                                <Button Content="1x" Tag="1.0" Click="SpeedPreset_Click" Padding="6,2" FontSize="11" />
+                                <Button Content="2x" Tag="2.0" Click="SpeedPreset_Click" Padding="6,2" FontSize="11" />
+                                <Button Content="5x" Tag="5.0" Click="SpeedPreset_Click" Padding="6,2" FontSize="11" />
+                                <Button Content="10x" Tag="10.0" Click="SpeedPreset_Click" Padding="6,2" FontSize="11" />
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- 2. DETAIL VYBRANÉ LODI -->
+                    <Border Background="#181B36" BorderBrush="#25FFFFFF" BorderThickness="1" CornerRadius="6" Padding="10">
+                        <StackPanel Spacing="4">
+                            <Grid ColumnDefinitions="*, Auto">
+                                <TextBlock Name="SelectedShipTitle" Text="Vybraná loď: (žádná)"
+                                           Foreground="White" FontWeight="Bold" FontSize="13" />
+                                <Button Name="ClearShipSelectionBtn" Grid.Column="1" Content="✕"
+                                        Click="ClearShipSelection_Click" Padding="5,1" FontSize="10"
+                                        IsVisible="False" ToolTip.Tip="Zrušit výběr lodi" />
+                            </Grid>
+
+                            <TextBlock Name="ShipInfoPlaceholder" Text="Klikněte na libovolnou loď v mapě pro zobrazení trajektorie a ETA."
+                                       Foreground="#9090A8" FontSize="11" TextWrapping="Wrap" />
+
+                            <Grid Name="ShipDetailsGrid" ColumnDefinitions="85, *" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto"
+                                  IsVisible="False" Margin="0,4,0,0">
+                                <TextBlock Grid.Row="0" Grid.Column="0" Text="Stav:" Foreground="#A0A0B8" FontSize="11" />
+                                <TextBlock Name="ShipStateText" Grid.Row="0" Grid.Column="1" Text="-" Foreground="White" FontSize="11" FontWeight="SemiBold" />
+
+                                <TextBlock Grid.Row="1" Grid.Column="0" Text="Start / Cíl:" Foreground="#A0A0B8" FontSize="11" />
+                                <TextBlock Name="ShipRouteText" Grid.Row="1" Grid.Column="1" Text="-" Foreground="White" FontSize="11" />
+
+                                <TextBlock Grid.Row="2" Grid.Column="0" Text="Náklad:" Foreground="#A0A0B8" FontSize="11" />
+                                <TextBlock Name="ShipLoadText" Grid.Row="2" Grid.Column="1" Text="-" Foreground="White" FontSize="11" />
+
+                                <TextBlock Grid.Row="3" Grid.Column="0" Text="Rychlost:" Foreground="#A0A0B8" FontSize="11" />
+                                <TextBlock Name="ShipSpeedText" Grid.Row="3" Grid.Column="1" Text="-" Foreground="White" FontSize="11" />
+
+                                <TextBlock Grid.Row="4" Grid.Column="0" Text="ETA:" Foreground="#A0A0B8" FontSize="11" />
+                                <TextBlock Name="ShipEtaText" Grid.Row="4" Grid.Column="1" Text="-" Foreground="#00FFCC" FontSize="11" FontWeight="Bold" />
+
+                                <StackPanel Grid.Row="5" Grid.Column="0" Grid.ColumnSpan="2" Orientation="Horizontal" Spacing="10" Margin="0,6,0,0">
+                                    <StackPanel Orientation="Horizontal" Spacing="4">
+                                        <Line StartPoint="0,6" EndPoint="16,6" Stroke="#33FF66" StrokeThickness="2.5" />
+                                        <TextBlock Text="Uletěná" Foreground="#B0B0C8" FontSize="10" />
+                                    </StackPanel>
+                                    <StackPanel Orientation="Horizontal" Spacing="4">
+                                        <Line StartPoint="0,6" EndPoint="16,6" Stroke="#38BDF8" StrokeThickness="2" StrokeDashArray="3,2" />
+                                        <TextBlock Text="Plánovaná" Foreground="#B0B0C8" FontSize="10" />
+                                    </StackPanel>
+                                </StackPanel>
+                            </Grid>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- 3. ČASOVÝ PRŮBĚH SKLADU VYBRANÉHO TĚLESA -->
+                    <Border Background="#181B36" BorderBrush="#25FFFFFF" BorderThickness="1" CornerRadius="6" Padding="10">
+                        <StackPanel Spacing="6">
+                            <TextBlock Name="ChartTitleText" Text="Časový průběh skladu"
+                                       Foreground="White" FontWeight="Bold" FontSize="13" />
+                            <TextBlock Name="ChartHintText" Text="Klikněte na planetu, měsíc nebo asteroid."
+                                       Foreground="#9090A8" FontSize="11" TextWrapping="Wrap" />
+
+                            <Canvas Name="WarehouseChartCanvas" Height="175" Background="#0D1024" ClipToBounds="True" />
+                        </StackPanel>
+                    </Border>
+
+                    <!-- 4. HEAT-MAPA DOPRAVY A LEGENDA -->
+                    <Border Background="#181B36" BorderBrush="#25FFFFFF" BorderThickness="1" CornerRadius="6" Padding="10">
+                        <StackPanel Spacing="6">
+                            <Grid ColumnDefinitions="*, Auto">
+                                <TextBlock Grid.Column="0" Text="Mapa dopravy (Heat-mapa)" Foreground="White" FontWeight="Bold" FontSize="13" VerticalAlignment="Center" />
+                                <CheckBox Grid.Column="1" x:Name="HeatmapCheckBox"
+                                          IsChecked="True"
+                                          IsCheckedChanged="HeatmapCheckBox_Changed"
+                                          VerticalAlignment="Center" />
+                            </Grid>
+
+                            <!-- Barevný gradient legendy -->
+                            <Border Height="12" CornerRadius="3" BorderBrush="#40FFFFFF" BorderThickness="1">
+                                <Border.Background>
+                                    <LinearGradientBrush StartPoint="0%,50%" EndPoint="100%,50%">
+                                        <GradientStop Color="#0A143C" Offset="0.0" />
+                                        <GradientStop Color="#0096FF" Offset="0.25" />
+                                        <GradientStop Color="#00E676" Offset="0.5" />
+                                        <GradientStop Color="#FFEA00" Offset="0.75" />
+                                        <GradientStop Color="#FF1744" Offset="1.0" />
+                                    </LinearGradientBrush>
+                                </Border.Background>
+                            </Border>
+
+                            <!-- Popisky hodnot legendy -->
+                            <Grid ColumnDefinitions="*, *, *">
+                                <TextBlock Name="LegendMinText" Grid.Column="0" Text="0" Foreground="#B0B0C8" FontSize="10" HorizontalAlignment="Left" />
+                                <TextBlock Name="LegendMidText" Grid.Column="1" Text="5" Foreground="#B0B0C8" FontSize="10" HorizontalAlignment="Center" />
+                                <TextBlock Name="LegendMaxText" Grid.Column="2" Text="10+" Foreground="#B0B0C8" FontSize="10" HorizontalAlignment="Right" />
+                            </Grid>
+                            <TextBlock Text="Počet lodí projíždějících segmentem (klávesa M)" Foreground="#9090A8" FontSize="10" />
+                        </StackPanel>
+                    </Border>
+
+                </StackPanel>
+            </ScrollViewer>
         </Border>
     </Grid>
-    
 </UserControl>

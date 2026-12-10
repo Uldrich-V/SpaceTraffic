@@ -1,0 +1,97 @@
+﻿<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="1000" viewBox="0 0 1000 1000">
+  <rect width="100%" height="100%" fill="#0A0A1E" />
+  <text x="24" y="36" fill="#FFFFFF" font-family="sans-serif" font-size="20" font-weight="bold">SpaceTraffic – complex</text>
+  <text x="24" y="60" fill="#00FFCC" font-family="sans-serif" font-size="14">Simulační datum: 20. 12. 2026</text>
+  <circle cx="500" cy="500" r="141.57" fill="none" stroke="#445577" stroke-width="1" stroke-dasharray="4,4" />
+  <circle cx="454.05" cy="366.09" r="25.96" fill="none" stroke="#445577" stroke-width="1" stroke-dasharray="4,4" />
+  <circle cx="500" cy="500" r="198.2" fill="none" stroke="#445577" stroke-width="1" stroke-dasharray="4,4" />
+  <circle cx="316.47" cy="574.83" r="16.52" fill="none" stroke="#445577" stroke-width="1" stroke-dasharray="4,4" />
+  <circle cx="500" cy="500" r="259.55" fill="none" stroke="#445577" stroke-width="1" stroke-dasharray="4,4" />
+  <circle cx="500" cy="500" r="235.96" fill="none" stroke="#445577" stroke-width="1" stroke-dasharray="4,4" />
+  <circle cx="500" cy="500" r="169.89" fill="none" stroke="#445577" stroke-width="1" stroke-dasharray="4,4" />
+  <circle cx="500" cy="500" r="226.52" fill="none" stroke="#445577" stroke-width="1" stroke-dasharray="4,4" />
+  <circle cx="500" cy="500" r="320.9" fill="none" stroke="#445577" stroke-width="1" stroke-dasharray="4,4" />
+  <circle cx="695.38" cy="245.43" r="21.24" fill="none" stroke="#445577" stroke-width="1" stroke-dasharray="4,4" />
+  <circle cx="695.38" cy="245.43" r="30.67" fill="none" stroke="#445577" stroke-width="1" stroke-dasharray="4,4" />
+  <circle cx="695.38" cy="245.43" r="42.47" fill="none" stroke="#445577" stroke-width="1" stroke-dasharray="4,4" />
+  <circle cx="500" cy="500" r="386.97" fill="none" stroke="#445577" stroke-width="1" stroke-dasharray="4,4" />
+  <circle cx="195.14" cy="738.33" r="33.03" fill="none" stroke="#445577" stroke-width="1" stroke-dasharray="4,4" />
+  <circle cx="195.14" cy="738.33" r="21.24" fill="none" stroke="#445577" stroke-width="1" stroke-dasharray="4,4" />
+  <circle cx="500" cy="500" r="9" fill="#FFD700" stroke="#FFFFFF" stroke-width="1" />
+  <text x="514" y="497" fill="#FFFFFF" font-family="sans-serif" font-size="12" font-weight="bold">Sun</text>
+  <text x="514" y="511" fill="#90EE90" font-family="sans-serif" font-size="10">Sklad: 0</text>
+  <circle cx="454.05" cy="366.09" r="6" fill="#00BFFF" stroke="#FFFFFF" stroke-width="1" />
+  <text x="465.05" y="363.09" fill="#FFFFFF" font-family="sans-serif" font-size="12" font-weight="bold">Earth</text>
+  <text x="465.05" y="377.09" fill="#90EE90" font-family="sans-serif" font-size="10">Sklad: 1363</text>
+  <circle cx="440.73" cy="388.36" r="4" fill="#D3D3D3" stroke="#FFFFFF" stroke-width="1" />
+  <text x="449.73" y="385.36" fill="#FFFFFF" font-family="sans-serif" font-size="12" font-weight="bold">Moon</text>
+  <text x="449.73" y="399.36" fill="#90EE90" font-family="sans-serif" font-size="10">Sklad: 396</text>
+  <circle cx="316.47" cy="574.83" r="4" fill="#00BFFF" stroke="#FFFFFF" stroke-width="1" />
+  <text x="325.47" y="571.83" fill="#FFFFFF" font-family="sans-serif" font-size="12" font-weight="bold">Mars</text>
+  <text x="325.47" y="585.83" fill="#90EE90" font-family="sans-serif" font-size="10">Sklad: 822</text>
+  <circle cx="310.16" cy="590.09" r="4" fill="#D3D3D3" stroke="#FFFFFF" stroke-width="1" />
+  <text x="319.16" y="587.09" fill="#FFFFFF" font-family="sans-serif" font-size="12" font-weight="bold">Phobos</text>
+  <text x="319.16" y="601.09" fill="#90EE90" font-family="sans-serif" font-size="10">Sklad: 283</text>
+  <circle cx="496.83" cy="759.53" r="4" fill="#F4A460" stroke="#FFFFFF" stroke-width="1" />
+  <text x="505.83" y="756.53" fill="#FFFFFF" font-family="sans-serif" font-size="12" font-weight="bold">Ceres</text>
+  <text x="505.83" y="770.53" fill="#90EE90" font-family="sans-serif" font-size="10">Sklad: 1535</text>
+  <circle cx="734.87" cy="522.61" r="4" fill="#F4A460" stroke="#FFFFFF" stroke-width="1" />
+  <text x="743.87" y="519.61" fill="#FFFFFF" font-family="sans-serif" font-size="12" font-weight="bold">Vesta</text>
+  <text x="743.87" y="533.61" fill="#90EE90" font-family="sans-serif" font-size="10">Sklad: 972</text>
+  <circle cx="330.38" cy="509.51" r="4" fill="#F4A460" stroke="#FFFFFF" stroke-width="1" />
+  <text x="339.38" y="506.51" fill="#FFFFFF" font-family="sans-serif" font-size="12" font-weight="bold">Astra</text>
+  <text x="339.38" y="520.51" fill="#90EE90" font-family="sans-serif" font-size="10">Sklad: 664</text>
+  <circle cx="721.67" cy="546.62" r="4" fill="#F4A460" stroke="#FFFFFF" stroke-width="1" />
+  <text x="730.67" y="543.62" fill="#FFFFFF" font-family="sans-serif" font-size="12" font-weight="bold">Borealis</text>
+  <text x="730.67" y="557.62" fill="#90EE90" font-family="sans-serif" font-size="10">Sklad: 630</text>
+  <circle cx="695.38" cy="245.43" r="7.2" fill="#00BFFF" stroke="#FFFFFF" stroke-width="1" />
+  <text x="707.58" y="242.43" fill="#FFFFFF" font-family="sans-serif" font-size="12" font-weight="bold">Jupiter</text>
+  <text x="707.58" y="256.43" fill="#90EE90" font-family="sans-serif" font-size="10">Sklad: 0</text>
+  <circle cx="677.3" cy="234.28" r="4" fill="#D3D3D3" stroke="#FFFFFF" stroke-width="1" />
+  <text x="686.3" y="231.28" fill="#FFFFFF" font-family="sans-serif" font-size="12" font-weight="bold">Europa</text>
+  <text x="686.3" y="245.28" fill="#90EE90" font-family="sans-serif" font-size="10">Sklad: 372</text>
+  <circle cx="703.7" cy="215.91" r="4" fill="#D3D3D3" stroke="#FFFFFF" stroke-width="1" />
+  <text x="712.7" y="212.91" fill="#FFFFFF" font-family="sans-serif" font-size="12" font-weight="bold">Ganymede</text>
+  <text x="712.7" y="226.91" fill="#90EE90" font-family="sans-serif" font-size="10">Sklad: 690</text>
+  <circle cx="695.89" cy="287.9" r="4" fill="#D3D3D3" stroke="#FFFFFF" stroke-width="1" />
+  <text x="704.89" y="284.9" fill="#FFFFFF" font-family="sans-serif" font-size="12" font-weight="bold">Callisto</text>
+  <text x="704.89" y="298.9" fill="#90EE90" font-family="sans-serif" font-size="10">Sklad: 663</text>
+  <circle cx="195.14" cy="738.33" r="6.3" fill="#00BFFF" stroke="#FFFFFF" stroke-width="1" />
+  <text x="206.44" y="735.33" fill="#FFFFFF" font-family="sans-serif" font-size="12" font-weight="bold">Saturn</text>
+  <text x="206.44" y="749.33" fill="#90EE90" font-family="sans-serif" font-size="10">Sklad: 0</text>
+  <circle cx="217.22" cy="762.9" r="4" fill="#D3D3D3" stroke="#FFFFFF" stroke-width="1" />
+  <text x="226.22" y="759.9" fill="#FFFFFF" font-family="sans-serif" font-size="12" font-weight="bold">Titan</text>
+  <text x="226.22" y="773.9" fill="#90EE90" font-family="sans-serif" font-size="10">Sklad: 612</text>
+  <circle cx="174.55" cy="733.11" r="4" fill="#D3D3D3" stroke="#FFFFFF" stroke-width="1" />
+  <text x="183.55" y="730.11" fill="#FFFFFF" font-family="sans-serif" font-size="12" font-weight="bold">Enceladus</text>
+  <text x="183.55" y="744.11" fill="#90EE90" font-family="sans-serif" font-size="10">Sklad: 374</text>
+  <line x1="476.13" y1="495.21" x2="454.05" y2="366.09" stroke="#38BDF8" stroke-width="1.2" stroke-dasharray="5,4" />
+  <g transform="translate(476.13,495.21) rotate(-9.52)">
+    <polygon points="0,-6 -12,6 -12,9 -4,6 4,6 12,9 12,6" fill="#0284C7" stroke="#7DD3FC" stroke-width="0.8" />
+    <polygon points="0,-14 -3.2,-3 -3.5,8 3.5,8 3.2,-3" fill="#38BDF8" stroke="#FFFFFF" stroke-width="0.9" />
+  </g>
+  <text x="489.13" y="499.21" fill="#38BDF8" font-family="sans-serif" font-size="11">Falcon (10/20)</text>
+  <g transform="translate(496.83,741.53) rotate(0)">
+    <polygon points="0,-4 -11.5,6.5 -11.5,9 -4.5,7.5 4.5,7.5 11.5,9 11.5,6.5" fill="#EA580C" stroke="#FED7AA" stroke-width="0.8" />
+    <polygon points="0,-13 -3.8,-5 -4.5,8.5 4.5,8.5 3.8,-5" fill="#FB923C" stroke="#FFFFFF" stroke-width="0.9" />
+  </g>
+  <text x="509.83" y="745.53" fill="#FB923C" font-family="sans-serif" font-size="11">Hermes (8/40)</text>
+  <line x1="531.9" y1="567.66" x2="703.7" y2="215.91" stroke="#38BDF8" stroke-width="1.2" stroke-dasharray="5,4" />
+  <g transform="translate(531.9,567.66) rotate(26.14)">
+    <rect x="-10" y="-4" width="20" height="13" fill="#475569" stroke="#94A3B8" stroke-width="0.8" />
+    <polygon points="-3.5,-14 3.5,-14 5.5,-7 4.5,11 -4.5,11 -5.5,-7" fill="#D97706" stroke="#FFFFFF" stroke-width="0.9" />
+  </g>
+  <text x="544.9" y="571.66" fill="#FBBF24" font-family="sans-serif" font-size="11">Miner (80/80)</text>
+  <line x1="497.76" y1="640.49" x2="496.83" y2="759.53" stroke="#38BDF8" stroke-width="1.2" stroke-dasharray="5,4" />
+  <g transform="translate(497.76,640.49) rotate(180.53)">
+    <polygon points="0,-6 -12,6 -12,9 -4,6 4,6 12,9 12,6" fill="#0284C7" stroke="#7DD3FC" stroke-width="0.8" />
+    <polygon points="0,-14 -3.2,-3 -3.5,8 3.5,8 3.2,-3" fill="#38BDF8" stroke="#FFFFFF" stroke-width="0.9" />
+  </g>
+  <text x="510.76" y="644.49" fill="#38BDF8" font-family="sans-serif" font-size="11">Courier (15/15)</text>
+  <g transform="translate(496.83,741.53) rotate(0)">
+    <polygon points="0,-4 -11.5,6.5 -11.5,9 -4.5,7.5 4.5,7.5 11.5,9 11.5,6.5" fill="#EA580C" stroke="#FED7AA" stroke-width="0.8" />
+    <polygon points="0,-13 -3.8,-5 -4.5,8.5 4.5,8.5 3.8,-5" fill="#FB923C" stroke="#FFFFFF" stroke-width="0.9" />
+  </g>
+  <text x="509.83" y="745.53" fill="#FB923C" font-family="sans-serif" font-size="11">Odyssey (18/60)</text>
+</svg>

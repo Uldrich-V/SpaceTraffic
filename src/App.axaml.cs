@@ -3,30 +3,30 @@ using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
 using System.IO;
 
-namespace SpaceTraffic
+namespace SpaceTraffic;
+
+public partial class App : Application
 {
-    public partial class App : Application
+    // Načte XAML styly a definice aplikace
+    public override void Initialize()
     {
-        public override void Initialize()
-        {
-            AvaloniaXamlLoader.Load(this);
-        }
+        AvaloniaXamlLoader.Load(this);
+    }
 
-        public override void OnFrameworkInitializationCompleted()
+    // Zpracuje parametr příkazové řádky (název scénáře) a otevře hlavní okno
+    public override void OnFrameworkInitializationCompleted()
+    {
+        if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
-            if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
+            var scenario = "default";
+            if (desktop.Args != null && desktop.Args.Length > 0)
             {
-                //process the parameters
-                var scenario = "default";
-                if (desktop.Args != null && desktop.Args.Length > 0)
-                {
-                    scenario = desktop.Args[0];
-                }
-
-                desktop.MainWindow = new MainWindow(scenario);
+                scenario = desktop.Args[0];
             }
 
-            base.OnFrameworkInitializationCompleted();
+            desktop.MainWindow = new MainWindow(scenario);
         }
+
+        base.OnFrameworkInitializationCompleted();
     }
 }
