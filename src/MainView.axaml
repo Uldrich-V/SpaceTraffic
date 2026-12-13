@@ -4,18 +4,19 @@
              Focusable="True"
              KeyDown="MainView_KeyDown">
 
+    <!-- Hlavní dvousloupcové rozvržení: vlevo interaktivní mapa soustavy, vpravo ovládací a informační panel -->
     <Grid ColumnDefinitions="*, 290" Background="#070716">
         
         <!-- LEVÁ ČÁST: Hlavní mapa vesmírné soustavy -->
         <Grid Grid.Column="0">
-            <!-- Plátno pro heat-mapu, dráhy, tělesa, trajektorie a lodě -->
+            <!-- Vykreslovací plátno s obsluhou výběru, posunu mapy (Pan) a přiblížení kolečkem (Zoom) -->
             <Canvas Name="SpaceCanvas" Background="#0A0A1E" ClipToBounds="True"
                     PointerPressed="SpaceCanvas_PointerPressed"
                     PointerMoved="SpaceCanvas_PointerMoved"
                     PointerReleased="SpaceCanvas_PointerReleased"
                     PointerWheelChanged="SpaceCanvas_PointerWheelChanged" />
 
-            <!-- Simulační čas v levém horním rohu -->
+            <!-- Plovoucí panel se simulačním datem a aktuální rychlostí simulace v levém horním rohu -->
             <Border HorizontalAlignment="Left" VerticalAlignment="Top" Margin="12"
                     Background="#D0101226" BorderBrush="#30FFFFFF" BorderThickness="1"
                     CornerRadius="6" Padding="12,8" IsHitTestVisible="False">
@@ -26,7 +27,7 @@
                 </StackPanel>
             </Border>
 
-            <!-- Ovládání přiblížení (Zoom & Pan) a Export do SVG v pravém horním rohu mapy -->
+            <!-- Plovoucí lišta pro ovládání přiblížení (Zoom & Pan) a export scény do vektorového SVG -->
             <Border HorizontalAlignment="Right" VerticalAlignment="Top" Margin="12"
                     Background="#D0101226" BorderBrush="#30FFFFFF" BorderThickness="1"
                     CornerRadius="6" Padding="8,6">
@@ -42,7 +43,7 @@
                 </StackPanel>
             </Border>
 
-            <!-- Krátká nápověda v levém dolním rohu -->
+            <!-- Stavový řádek s nápovědou ovládání a cestou k uloženému SVG souboru v levém dolním rohu -->
             <Border HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="12"
                     Background="#B0101226" CornerRadius="5" Padding="8,5" IsHitTestVisible="False">
                 <TextBlock Name="BottomHintText"
@@ -56,7 +57,7 @@
             <ScrollViewer VerticalScrollBarVisibility="Auto">
                 <StackPanel Spacing="10">
 
-                    <!-- 1. OVLÁDÁNÍ RYCHLOSTI SIMULACE -->
+                    <!-- 1. SEKCE: Ovládání běhu a rychlosti simulace (pauza, slider a rychlé předvolby) -->
                     <Border Background="#181B36" BorderBrush="#25FFFFFF" BorderThickness="1" CornerRadius="6" Padding="10">
                         <StackPanel Spacing="8">
                             <TextBlock Text="Rychlost simulace" Foreground="White" FontWeight="Bold" FontSize="13" />
@@ -82,7 +83,7 @@
                         </StackPanel>
                     </Border>
 
-                    <!-- 2. DETAIL VYBRANÉ LODI -->
+                    <!-- 2. SEKCE: Podrobné informace o vybrané transportní lodi a legenda jejích trajektorií -->
                     <Border Background="#181B36" BorderBrush="#25FFFFFF" BorderThickness="1" CornerRadius="6" Padding="10">
                         <StackPanel Spacing="4">
                             <Grid ColumnDefinitions="*, Auto">
@@ -127,7 +128,7 @@
                         </StackPanel>
                     </Border>
 
-                    <!-- 3. ČASOVÝ PRŮBĚH SKLADU VYBRANÉHO TĚLESA -->
+                    <!-- 3. SEKCE: Čárový graf vývoje zásob ve skladu vybraného vesmírného tělesa -->
                     <Border Background="#181B36" BorderBrush="#25FFFFFF" BorderThickness="1" CornerRadius="6" Padding="10">
                         <StackPanel Spacing="6">
                             <TextBlock Name="ChartTitleText" Text="Časový průběh skladu"
@@ -139,7 +140,7 @@
                         </StackPanel>
                     </Border>
 
-                    <!-- 4. HEAT-MAPA DOPRAVY A LEGENDA -->
+                    <!-- 4. SEKCE: Přepínač heat-mapy hustoty dopravy a její barevná legenda -->
                     <Border Background="#181B36" BorderBrush="#25FFFFFF" BorderThickness="1" CornerRadius="6" Padding="10">
                         <StackPanel Spacing="6">
                             <Grid ColumnDefinitions="*, Auto">
@@ -150,7 +151,7 @@
                                           VerticalAlignment="Center" />
                             </Grid>
 
-                            <!-- Barevný gradient legendy -->
+                            <!-- Barevná stupnice od nízkého provozu (tmavě modrá) po vysoký (červená) -->
                             <Border Height="12" CornerRadius="3" BorderBrush="#40FFFFFF" BorderThickness="1">
                                 <Border.Background>
                                     <LinearGradientBrush StartPoint="0%,50%" EndPoint="100%,50%">
@@ -163,7 +164,7 @@
                                 </Border.Background>
                             </Border>
 
-                            <!-- Popisky hodnot legendy -->
+                            <!-- Dynamické popisky hodnot stupnice -->
                             <Grid ColumnDefinitions="*, *, *">
                                 <TextBlock Name="LegendMinText" Grid.Column="0" Text="0" Foreground="#B0B0C8" FontSize="10" HorizontalAlignment="Left" />
                                 <TextBlock Name="LegendMidText" Grid.Column="1" Text="5" Foreground="#B0B0C8" FontSize="10" HorizontalAlignment="Center" />

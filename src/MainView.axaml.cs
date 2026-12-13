@@ -25,19 +25,20 @@ public partial class MainView : UserControl
 {
     public Scenar? CurrentScenario { get; private set; }
 
-    // Časování simulace a vykreslování
+    // Časování simulace a vykreslování (60 FPS)
     private readonly DispatcherTimer _renderTimer;
     private readonly Stopwatch _stopwatch = new();
     private double _lastElapsedSeconds = 0.0;
     private bool _isPaused = false;
     private double _simSpeedMultiplier = 1.0;
 
+    // Simulační kalendář a generátor náhodných čísel
     private readonly DateTime _startDate = new(2026, 9, 21);
     private int _completedSimDays = 0;
     private double _totalSimDays = 0.0;
     private readonly Random _random = new();
 
-    // Maximální poloměr soustavy pro přepočet měřítka
+    // Maximální poloměr soustavy pro přepočet fyzikálních jednotek na pixely
     private double _maxSystemRadius = 1.0;
 
     // Parametry přiblížení (Zoom) a posunu (Pan) mapy
@@ -47,11 +48,11 @@ public partial class MainView : UserControl
     private bool _isPanning = false;
     private Point _lastPanMousePos;
 
-    // Vybrané objekty
+    // Aktuálně vybrané těleso (pro graf skladu) a vybraná loď (pro trajektorii)
     private VesmirneTeleso? _selectedBody;
     private Lod? _selectedShip;
 
-    // Mřížka a bitmapa pro heat-mapu dopravy
+    // Mřížka a bitmapa pro heat-mapu hustoty dopravy
     private const int GridResolution = 64;
     private readonly int[,] _trafficGrid = new int[GridResolution, GridResolution];
     private int _maxTrafficCount = 1;
@@ -60,11 +61,12 @@ public partial class MainView : UserControl
     private WriteableBitmap? _heatmapBitmap;
     private Image? _heatmapImage;
 
-    // Vizuální prvky trajektorie vybrané lodi
+    // Grafické prvky pro zvýraznění dráhy vybrané lodi
     private Polyline? _selectedShipPastPath;
     private Line? _selectedShipPlannedLine;
     private TextBlock? _selectedShipEtaLabel;
 
+    // Pomocná třída sdružující všechny grafické prvky jednoho vesmírného tělesa na plátně
     private class TelesoVisual
     {
         public Ellipse? OrbitLine { get; set; }
@@ -76,6 +78,7 @@ public partial class MainView : UserControl
         public TextBlock WarehouseText { get; set; } = new();
     }
 
+    // Pomocná třída sdružující všechny grafické prvky a transformace jedné lodi na plátně
     private class LodVisual
     {
         public Ellipse SelectionRing { get; set; } = new();
@@ -87,10 +90,11 @@ public partial class MainView : UserControl
         public TextBlock StatusArrow { get; set; } = new();
     }
 
+    // Mapování datových modelů na jejich vizuální reprezentace
     private readonly Dictionary<VesmirneTeleso, TelesoVisual> _bodyVisuals = new();
     private readonly Dictionary<Lod, LodVisual> _shipVisuals = new();
 
-    // Inicializuje komponenty, vykreslovací časovač a načte výchozí scénář
+    // Konstruktor: inicializuje komponenty rozhraní, vykreslovací časovač a načte zadaný scénář
     public MainView()
     {
         InitializeComponent();
@@ -98,6 +102,7 @@ public partial class MainView : UserControl
         _renderTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(16) };
         _renderTimer.Tick += RenderTimer_Tick;
 
+        // Zajištění fokusu okna pro příjem klávesových zkratek (klávesa M)
         this.AttachedToVisualTree += (_, _) => this.Focus();
 
         if (CurrentScenario == null)
@@ -106,10 +111,10 @@ public partial class MainView : UserControl
         }
     }
 
-    // Vypočítá Eukleidovskou vzdálenost ze složek vektoru
+    // Vypočítá Eukleidovskou vzdálenost ze složek vektoru (dx, dy)
     private static double Vzdalenost(double dx, double dy) => Math.Sqrt(dx * dx + dy * dy);
 
-    // Načte scénář, resetuje stav simulace a vytvoří prvky scény
+    // Načte data scénáře ze souboru, resetuje proměnné simulace a sestaví grafické prvky scény
     public void NactiScenar(string scenarioName)
     {
         try
@@ -123,6 +128,7 @@ public partial class MainView : UserControl
             return;
         }
 
+        // Resetování času, výběrů i pohledu kamery
         _completedSimDays = 0;
         _totalSimDays = 0.0;
         _lastElapsedSeconds = 0.0;
@@ -133,10 +139,12 @@ public partial class MainView : UserControl
         _panOffsetY = 0.0;
         AktualizujZoomText();
 
+        // Vynulování statistik dopravy pro heat-mapu
         Array.Clear(_trafficGrid, 0, _trafficGrid.Length);
         _maxTrafficCount = 1;
         _heatmapDirty = true;
 
+        // Inicializace historie skladů jednotlivých těles pro vykreslení grafu
         foreach (var body in CurrentScenario.Bodies)
         {
             body.MaxObservedWarehouse = Math.Max(body.Warehouse, body.ProdMax * 10);
@@ -149,7 +157,7 @@ public partial class MainView : UserControl
         InicializujLode();
         VytvorPrvkySceny();
 
-        // Výchozí výběr prvního tělesa s produkcí pro okamžité zobrazení grafu
+        // Výchozí výběr prvního tělesa s produkcí, aby byl graf skladu ihned viditelný
         var prvniTeleso = CurrentScenario.Bodies.FirstOrDefault(b => b.ProdMax > 0) ?? CurrentScenario.Bodies.FirstOrDefault();
         if (prvniTeleso != null)
         {
@@ -162,7 +170,7 @@ public partial class MainView : UserControl
         _renderTimer.Start();
     }
 
-    // Zjistí nejvzdálenější oběžnou dráhu v soustavě pro výpočet měřítka
+    // Zjistí nejvzdálenější oběžnou dráhu v soustavě pro správné automatické měřítko mapy
     private void SpoctiMaxPolomerSystemu()
     {
         if (CurrentScenario == null) return;
@@ -177,7 +185,7 @@ public partial class MainView : UserControl
         _maxSystemRadius = maxR > 0 ? maxR : 100.0;
     }
 
-    // Sečte poloměr dráhy tělesa včetně drah jeho mateřských těles
+    // Rekurzivně sečte poloměr oběžné dráhy tělesa včetně poloměrů drah jeho mateřských těles (např. měsíc -> planeta -> hvězda)
     private double GetCumulativeOrbitRadius(VesmirneTeleso body)
     {
         double r = body.OrbitRadius;
@@ -189,7 +197,7 @@ public partial class MainView : UserControl
         return r;
     }
 
-    // Nastaví počáteční pozici a stav všech lodí na jejich startovních tělesech
+    // Umístí všechny lodě na jejich výchozí tělesa a nastaví jim počáteční stav nakládky
     private void InicializujLode()
     {
         if (CurrentScenario == null) return;
@@ -216,7 +224,7 @@ public partial class MainView : UserControl
         }
     }
 
-    // Vytvoří grafické objekty na plátně (heat-mapu, dráhy, tělesa, trajektorie a lodě)
+    // Vytvoří všechny grafické objekty na hlavním plátně ve správném pořadí vrstev (heat-mapa, dráhy, tělesa, trajektorie, lodě)
     private void VytvorPrvkySceny()
     {
         if (CurrentScenario == null) return;
@@ -225,7 +233,7 @@ public partial class MainView : UserControl
         _bodyVisuals.Clear();
         _shipVisuals.Clear();
 
-        // Vrstva heat-mapy na pozadí
+        // 1. Spodní rastrová vrstva heat-mapy hustoty provozu
         _heatmapBitmap = new WriteableBitmap(
             new PixelSize(GridResolution, GridResolution),
             new Vector(96, 96),
@@ -243,7 +251,7 @@ public partial class MainView : UserControl
         RenderOptions.SetBitmapInterpolationMode(_heatmapImage, BitmapInterpolationMode.MediumQuality);
         SpaceCanvas.Children.Add(_heatmapImage);
 
-        // Prvky trajektorie vybrané lodi
+        // 2. Grafické prvky pro zobrazení uletěné a plánované dráhy vybrané lodi
         _selectedShipPastPath = new Polyline
         {
             Stroke = Brush.Parse("#33FF66"),
@@ -270,7 +278,7 @@ public partial class MainView : UserControl
             IsHitTestVisible = false
         };
 
-        // Vytvoření prvků vesmírných těles
+        // 3. Vytvoření oběžných drah, tvarů, popisků a ukazatelů skladů všech vesmírných těles
         foreach (var teleso in CurrentScenario.Bodies)
         {
             var visual = new TelesoVisual();
@@ -367,7 +375,7 @@ public partial class MainView : UserControl
         SpaceCanvas.Children.Add(_selectedShipPlannedLine);
         SpaceCanvas.Children.Add(_selectedShipEtaLabel);
 
-        // Vytvoření vícevrstvých vektorových transportních lodí podle parametrů Speed a Capacity
+        // 4. Vytvoření vícevrstvých vektorových modelů transportních lodí a plamenů trysek
         foreach (var lod in CurrentScenario.Ships)
         {
             var visual = new LodVisual();
@@ -385,7 +393,7 @@ public partial class MainView : UserControl
             };
             SpaceCanvas.Children.Add(visual.SelectionRing);
 
-            // Skupina plamenů trysek (rotuje i se natahuje kolem (0, 0))
+            // Skupina plamenů trysek: nejprve se protáhne podél osy Y a pak se otočí ve směru letu lodi
             var flameTransform = new TransformGroup();
             flameTransform.Children.Add(visual.FlameScale);
             flameTransform.Children.Add(visual.Rotation);
@@ -399,7 +407,7 @@ public partial class MainView : UserControl
             };
             SpaceCanvas.Children.Add(visual.EngineFlameGroup);
 
-            // Skupina prvků trupu lodi (rotuje přesně kolem (0, 0))
+            // Kontejner prvků trupu lodi rotující přesně kolem počátku (0, 0)
             visual.ShipContainer = new Canvas
             {
                 RenderTransformOrigin = new RelativePoint(0, 0, RelativeUnit.Absolute),
@@ -434,10 +442,10 @@ public partial class MainView : UserControl
         }
     }
 
-    // Sestaví vícevrstvý vektorový model lodi (trup, křídla, kontejnery, kokpit, trysky) podle Speed a Capacity
+    // Sestaví vícevrstvý vektorový model lodi (trup, křídla, kontejnery, kokpit a trysky) podle jejích parametrů Speed a Capacity
     private static IBrush SestavModelLodi(Lod lod, Canvas hullCanvas, Canvas flameCanvas)
     {
-        // Pomocná lokální funkce pro přidání plamene k jedné trysce
+        // Lokální pomocná funkce pro přidání trojúhelníkového plamene k jedné trysce
         void PridejPlamen(double offsetX, double offsetY, double width, double length, string innerColor, string outerColor)
         {
             flameCanvas.Children.Add(new Polygon
@@ -454,10 +462,9 @@ public partial class MainView : UserControl
             });
         }
 
-        // 1. TĚŽKÝ NÁKLADNÍ TANKER (Capacity >= 80): zlatý tahač se 6 nákladovými moduly a 3 tryskami
+        // 1. TĚŽKÝ NÁKLADNÍ TANKER (vysoká kapacita >= 80): zlatý tahač se 6 nákladovými moduly a 3 tryskami
         if (lod.Capacity >= 80)
         {
-            // Zadní nosný rám a 3 trysky
             hullCanvas.Children.Add(new Rectangle
             {
                 Width = 18,
@@ -512,7 +519,7 @@ public partial class MainView : UserControl
                 StrokeThickness = 0.9
             });
 
-            // Kokpit můstku
+            // Kokpit řídicího můstku
             hullCanvas.Children.Add(new Polygon
             {
                 Points = new List<Point>
@@ -531,10 +538,9 @@ public partial class MainView : UserControl
             return Brush.Parse("#FBBF24");
         }
 
-        // 2. LEHKÝ RYCHLÝ KURÝR (Speed >= 0.4 nebo Capacity <= 25): šípovitý azurový stíhač s kachními křídly
+        // 2. LEHKÝ RYCHLÝ KURÝR (vysoká rychlost >= 0.4 nebo nízká kapacita <= 25): azurový šípovitý stíhač
         if (lod.Speed >= 0.4 || lod.Capacity <= 25)
         {
-            // Hlavní šípovitá křídla s červenými pozičními konci
             hullCanvas.Children.Add(new Polygon
             {
                 Points = new List<Point>
@@ -547,7 +553,7 @@ public partial class MainView : UserControl
                 StrokeThickness = 0.8
             });
 
-            // Přední stabilizátory a zadní ocasní plochy
+            // Přední stabilizátory (kachní křídla)
             hullCanvas.Children.Add(new Polygon
             {
                 Points = new List<Point>
@@ -592,7 +598,6 @@ public partial class MainView : UserControl
         }
 
         // 3. STŘEDNÍ UNIVERZÁLNÍ TRANSPORTÉR: oranžovo-bílý raketoplán s bočními moduly
-        // Deltoidní křídla
         hullCanvas.Children.Add(new Polygon
         {
             Points = new List<Point>
@@ -605,7 +610,7 @@ public partial class MainView : UserControl
             StrokeThickness = 0.8
         });
 
-        // Boční válcové nákladové moduly (2 vlevo, 2 vpravo)
+        // Boční válcové nákladové moduly
         foreach (double my in new[] { -1.5, 2.5 })
         {
             hullCanvas.Children.Add(new Rectangle
@@ -643,7 +648,7 @@ public partial class MainView : UserControl
             StrokeThickness = 0.9
         });
 
-        // Bílý pruh na trupu a tmavý kokpit
+        // Bílý pruh na přídi a tmavý kokpit
         hullCanvas.Children.Add(new Polygon
         {
             Points = new List<Point>
@@ -669,7 +674,7 @@ public partial class MainView : UserControl
         return Brush.Parse("#FB923C");
     }
 
-    // Přepíná viditelnost heat-mapy při stisku klávesy 'M'
+    // Zpracuje stisk klávesy: klávesa 'M' přepíná zobrazení/skrytí vrstvy heat-mapy
     private void MainView_KeyDown(object? sender, KeyEventArgs e)
     {
         if (e.Key == Key.M)
@@ -684,7 +689,7 @@ public partial class MainView : UserControl
         }
     }
 
-    // Reaguje na zaškrtnutí/odškrtnutí zobrazení heat-mapy v panelu
+    // Změní viditelnost vrstvy heat-mapy podle stavu zaškrtávacího políčka v postranním panelu
     private void HeatmapCheckBox_Changed(object? sender, RoutedEventArgs e)
     {
         _isHeatmapVisible = HeatmapCheckBox.IsChecked == true;
@@ -694,7 +699,7 @@ public partial class MainView : UserControl
         }
     }
 
-    // Pozastaví nebo obnoví běh simulace
+    // Pozastaví nebo opět spustí plynutí simulačního času
     private void PauseButton_Click(object? sender, RoutedEventArgs e)
     {
         _isPaused = !_isPaused;
@@ -702,7 +707,7 @@ public partial class MainView : UserControl
         AktualizujStatusText();
     }
 
-    // Mění rychlost simulace podle hodnoty posuvníku
+    // Aktualizuje násobič rychlosti simulace při posunu posuvníku (Slideru)
     private void SpeedSlider_ValueChanged(object? sender, RangeBaseValueChangedEventArgs e)
     {
         _simSpeedMultiplier = Math.Round(e.NewValue, 2);
@@ -713,7 +718,7 @@ public partial class MainView : UserControl
         AktualizujStatusText();
     }
 
-    // Nastaví předvolenou rychlost po kliknutí na tlačítko (0.5x až 10x)
+    // Nastaví rychlost simulace na předvolenou hodnotu z kliknutého tlačítka (0.5x až 10x)
     private void SpeedPreset_Click(object? sender, RoutedEventArgs e)
     {
         if (sender is Button btn && btn.Tag != null &&
@@ -725,25 +730,25 @@ public partial class MainView : UserControl
         }
     }
 
-    // Zruší výběr transportní lodi
+    // Zruší aktuální výběr transportní lodi a skryje její trajektorii
     private void ClearShipSelection_Click(object? sender, RoutedEventArgs e)
     {
         VyberLod(null);
     }
 
-    // Přiblíží mapu po kliknutí na tlačítko '+'
+    // Přiblíží mapu o jeden krok po kliknutí na tlačítko '+'
     private void ZoomInButton_Click(object? sender, RoutedEventArgs e)
     {
         NastavZoom(_zoomFactor * 1.25);
     }
 
-    // Oddálí mapu po kliknutí na tlačítko '-'
+    // Oddálí mapu o jeden krok po kliknutí na tlačítko '-'
     private void ZoomOutButton_Click(object? sender, RoutedEventArgs e)
     {
         NastavZoom(_zoomFactor / 1.25);
     }
 
-    // Obnoví výchozí přiblížení (100 %) a vycentrování mapy
+    // Vrátí přiblížení mapy na 100 % a vycentruje posun pohledu
     private void ResetViewButton_Click(object? sender, RoutedEventArgs e)
     {
         _zoomFactor = 1.0;
@@ -752,13 +757,14 @@ public partial class MainView : UserControl
         AktualizujZoomText();
     }
 
-    // Změní úroveň přiblížení v povoleném intervalu a aktualizuje ukazatel
+    // Uloží novou hodnotu přiblížení v povolených mezích (40 % až 500 %)
     private void NastavZoom(double novyZoom)
     {
         _zoomFactor = Math.Clamp(novyZoom, 0.4, 5.0);
         AktualizujZoomText();
     }
 
+    // Aktualizuje textový ukazatel aktuálního přiblížení v procentech
     private void AktualizujZoomText()
     {
         if (ZoomLevelText != null)
@@ -767,7 +773,7 @@ public partial class MainView : UserControl
         }
     }
 
-    // Přibližuje nebo oddaluje mapu kolečkem myši kolem pozice kurzoru
+    // Přibližuje nebo oddaluje mapu kolečkem myši tak, aby bod pod kurzorem zůstal na stejném místě
     private void SpaceCanvas_PointerWheelChanged(object? sender, PointerWheelEventArgs e)
     {
         double oldZoom = _zoomFactor;
@@ -792,7 +798,7 @@ public partial class MainView : UserControl
         e.Handled = true;
     }
 
-    // Posouvá zvětšenou mapu při tažení myší se stisknutým pravým tlačítkem
+    // Posouvá mapu (Pan) při pohybu myši se stisknutým pravým tlačítkem
     private void SpaceCanvas_PointerMoved(object? sender, PointerEventArgs e)
     {
         if (_isPanning)
@@ -804,7 +810,7 @@ public partial class MainView : UserControl
         }
     }
 
-    // Ukončí režim posunu mapy po uvolnění pravého tlačítka myši
+    // Ukončí režim posouvání mapy po uvolnění pravého tlačítka myši
     private void SpaceCanvas_PointerReleased(object? sender, PointerReleasedEventArgs e)
     {
         if (_isPanning)
@@ -814,7 +820,7 @@ public partial class MainView : UserControl
         }
     }
 
-    // Exportuje zjednodušenou (bez barevné heat-mapy) vizualizaci aktuálního stavu do vektorového SVG souboru
+    // Vygeneruje zjednodušenou vektorovou mapu aktuálního stavu simulace (bez heat-mapy) do souboru SVG
     private void ExportSvgButton_Click(object? sender, RoutedEventArgs e)
     {
         if (CurrentScenario == null) return;
@@ -829,20 +835,21 @@ public partial class MainView : UserControl
             double cx = width / 2.0;
             double cy = height / 2.0;
 
+            // Lokální funkce pro formátování desetinných čísel s tečkou a ošetření znaků XML
             string Fmt(double v) => v.ToString("0.##", CultureInfo.InvariantCulture);
-            string EscapeXml(string s) => s.Replace("&", "&").Replace("<", "<").Replace(">", ">");
+            string EscapeXml(string s) => s.Replace("&", "&amp;").Replace("<", "&lt;").Replace(">", "&gt;");
 
             var sb = new StringBuilder();
             sb.AppendLine("<?xml version=\"1.0\" encoding=\"UTF-8\"?>");
             sb.AppendLine($"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"{Fmt(width)}\" height=\"{Fmt(height)}\" viewBox=\"0 0 {Fmt(width)} {Fmt(height)}\">");
             sb.AppendLine($"  <rect width=\"100%\" height=\"100%\" fill=\"#0A0A1E\" />");
 
-            // Hlavička se simulačním datem a názvem scénáře
+            // Záhlaví exportu s názvem scénáře a aktuálním simulačním datem
             DateTime currentSimDate = _startDate.AddDays(_completedSimDays);
             sb.AppendLine($"  <text x=\"24\" y=\"36\" fill=\"#FFFFFF\" font-family=\"sans-serif\" font-size=\"20\" font-weight=\"bold\">SpaceTraffic – {EscapeXml(Program.ScenarioName)}</text>");
             sb.AppendLine($"  <text x=\"24\" y=\"60\" fill=\"#00FFCC\" font-family=\"sans-serif\" font-size=\"14\">Simulační datum: {currentSimDate:dd. MM. yyyy}</text>");
 
-            // 1. Oběžné dráhy
+            // 1. Vykreslení oběžných drah těles
             foreach (var body in CurrentScenario.Bodies)
             {
                 if (body.OrbitRadius <= 0 || string.IsNullOrEmpty(body.ParentName)) continue;
@@ -857,7 +864,7 @@ public partial class MainView : UserControl
                 sb.AppendLine($"  <circle cx=\"{Fmt(sx)}\" cy=\"{Fmt(sy)}\" r=\"{Fmt(r)}\" fill=\"none\" stroke=\"#445577\" stroke-width=\"1\" stroke-dasharray=\"4,4\" />");
             }
 
-            // 2. Vesmírná tělesa a stav jejich skladů
+            // 2. Vykreslení vesmírných těles a popisků se stavem jejich skladů
             foreach (var body in CurrentScenario.Bodies)
             {
                 var (physX, physY) = VypoctiFyzikalniPozici(body, _totalSimDays);
@@ -879,7 +886,7 @@ public partial class MainView : UserControl
                 sb.AppendLine($"  <text x=\"{Fmt(sx + r + 5)}\" y=\"{Fmt(sy + 11)}\" fill=\"#90EE90\" font-family=\"sans-serif\" font-size=\"10\">Sklad: {body.Warehouse}</text>");
             }
 
-            // 3. Plánované trasy a vektorové ikony transportních lodí podle jejich typu
+            // 3. Vykreslení plánovaných tras a vektorových siluet transportních lodí
             foreach (var lod in CurrentScenario.Ships)
             {
                 double sx = cx + lod.CurrentX * scale;
@@ -945,7 +952,7 @@ public partial class MainView : UserControl
         }
     }
 
-    // Aktualizuje text o rychlosti nebo pauze v levém horním rohu
+    // Aktualizuje stavový text v levém horním rohu podle toho, zda simulace běží nebo je pozastavena
     private void AktualizujStatusText()
     {
         if (SimStatusText == null) return;
@@ -961,7 +968,7 @@ public partial class MainView : UserControl
         }
     }
 
-    // Zpracuje kliknutí na plátno: pravé tlačítko zahájí posun (Pan), levé vybere loď nebo těleso
+    // Zpracuje stisk tlačítka myši na plátně: pravé tlačítko spustí posun mapy, levé vybere loď nebo těleso
     private void SpaceCanvas_PointerPressed(object? sender, PointerPressedEventArgs e)
     {
         this.Focus();
@@ -979,7 +986,7 @@ public partial class MainView : UserControl
 
         var clickPt = point.Position;
 
-        // Kontrola kliknutí na loď
+        // 1. Vyhledání nejbližší transportní lodi v dosahu kliknutí
         Lod? nejblizsiLod = null;
         double minLodDist = 20.0;
 
@@ -1002,7 +1009,7 @@ public partial class MainView : UserControl
             return;
         }
 
-        // Kontrola kliknutí na vesmírné těleso
+        // 2. Vyhledání nejbližšího vesmírného tělesa v dosahu kliknutí
         VesmirneTeleso? nejblizsiTeleso = null;
         double minBodyDist = double.MaxValue;
 
@@ -1028,7 +1035,7 @@ public partial class MainView : UserControl
         }
     }
 
-    // Označí vybrané těleso a vykreslí jeho graf skladu
+    // Zvýrazní vybrané vesmírné těleso prstencem a překreslí graf historie jeho skladu
     private void VyberTeleso(VesmirneTeleso? teleso)
     {
         _selectedBody = teleso;
@@ -1045,7 +1052,7 @@ public partial class MainView : UserControl
         }
     }
 
-    // Označí vybranou loď a zobrazí její informace v panelu
+    // Zvýrazní vybranou loď prstencem a zobrazí její detaily v postranním panelu
     private void VyberLod(Lod? lod)
     {
         _selectedShip = lod;
@@ -1073,11 +1080,12 @@ public partial class MainView : UserControl
         }
     }
 
-    // Vypočítá globální fyzikální polohu tělesa na kruhové dráze (včetně rodičovských těles)
+    // Vypočítá globální fyzikální souřadnice tělesa v daném simulačním čase včetně pohybu mateřských těles
     private (double X, double Y) VypoctiFyzikalniPozici(VesmirneTeleso teleso, double simDays)
     {
         double uhelRad = (teleso.InitialAngle + teleso.AngularSpeed * simDays) * (Math.PI / 180.0);
 
+        // Záporné znaménko u Y převádí matematickou soustavu na obrazovkovou osu Y směřující dolů
         double lokX = teleso.OrbitRadius * Math.Cos(uhelRad);
         double lokY = -teleso.OrbitRadius * Math.Sin(uhelRad);
 
@@ -1094,7 +1102,7 @@ public partial class MainView : UserControl
         return (lokX, lokY);
     }
 
-    // Vypočítá aktuální měřítko zobrazení včetně přiblížení (_zoomFactor)
+    // Vypočítá aktuální měřítko zobrazení (pixely na jednotku délky) se započtením přiblížení
     private double VypoctiAktualniMeritko(double canvasW, double canvasH)
     {
         double margin = 65;
@@ -1106,7 +1114,7 @@ public partial class MainView : UserControl
         return baseScale * _zoomFactor;
     }
 
-    // Převede fyzikální souřadnice na pixelové souřadnice plátna (včetně Zoom & Pan)
+    // Převede fyzikální souřadnice v soustavě na pixelové souřadnice plátna (včetně Zoomu a posunu Pan)
     private (double ScreenX, double ScreenY) FyzikalniNaObrazovkove(double physX, double physY)
     {
         double canvasW = SpaceCanvas.Bounds.Width > 0 ? SpaceCanvas.Bounds.Width : 800;
@@ -1119,7 +1127,7 @@ public partial class MainView : UserControl
         return (centerX + physX * scale, centerY + physY * scale);
     }
 
-    // Provede jeden simulační den (produkce ve skladech, pohyb/překládka lodí, uložení historie)
+    // Provede diskrétní krok simulace pro jeden celý simulační den (produkce skladů, logika lodí, zápis historie)
     private void ProvedSimulacniKrok(int dayIndex)
     {
         DateTime currentSimDate = _startDate.AddDays(dayIndex);
@@ -1127,7 +1135,7 @@ public partial class MainView : UserControl
 
         if (CurrentScenario == null) return;
 
-        // Produkce ve skladech
+        // 1. Denní produkce surovin ve skladech těles
         foreach (var body in CurrentScenario.Bodies)
         {
             if (body.ProdMax > 0)
@@ -1141,13 +1149,13 @@ public partial class MainView : UserControl
             }
         }
 
-        // Simulace lodí
+        // 2. Vyhodnocení stavů a překládky všech transportních lodí
         foreach (var lod in CurrentScenario.Ships)
         {
             ProvedSimulaciLodi(lod, dayIndex);
         }
 
-        // Záznam stavu skladů pro graf
+        // 3. Uložení aktuálního stavu skladů pro vykreslení časového grafu
         foreach (var body in CurrentScenario.Bodies)
         {
             body.WarehouseHistory.Add((dayIndex, body.Warehouse));
@@ -1159,11 +1167,12 @@ public partial class MainView : UserControl
         }
     }
 
-    // Řídí stavový automat jedné lodi (let k cíli, vykládku, nakládku a volbu nové destinace)
+    // Řídí stavový automat jedné lodi (let k cíli, vykládku nákladu, nakládku a výběr nové cílové destinace)
     private void ProvedSimulaciLodi(Lod lod, int dayIndex)
     {
         if (CurrentScenario == null) return;
 
+        // Režim letu mezi tělesy
         if (lod.Stav == LodStav.NA_CESTE)
         {
             lod.CurrentTripPath.Add((lod.CurrentX, lod.CurrentY));
@@ -1178,6 +1187,7 @@ public partial class MainView : UserControl
 
             if (vzdalenost < lod.Speed)
             {
+                // Přílet k cílovému tělesu a přepnutí do režimu vykládky nebo nakládky
                 lod.CurrentX = targetX;
                 lod.CurrentY = targetY;
                 lod.StartBodyName = lod.TargetBodyName;
@@ -1187,12 +1197,13 @@ public partial class MainView : UserControl
             }
             else if (vzdalenost > 0.0001)
             {
+                // Aktualizace směrového vektoru k pohybujícímu se cílovému tělesu
                 AktualizujSmerLodi(lod, dx, dy, vzdalenost);
             }
             return;
         }
 
-        // Loď je zakotvena u tělesa
+        // Loď je zakotvena u tělesa: synchronizace pozice s tělesem
         var currentBody = CurrentScenario.Bodies.FirstOrDefault(b => b.Name == lod.StartBodyName);
         if (currentBody != null)
         {
@@ -1203,6 +1214,7 @@ public partial class MainView : UserControl
 
         int zbyvajiciKapacitaDne = lod.TransferSpeed;
 
+        // Fáze vykládky zboží z lodi do skladu tělesa
         if (lod.Stav == LodStav.VYKLADKA)
         {
             int vylozeno = Math.Min(lod.CurrentLoad, zbyvajiciKapacitaDne);
@@ -1225,6 +1237,7 @@ public partial class MainView : UserControl
             }
         }
 
+        // Fáze nakládky zboží ze skladu tělesa do lodi
         if (lod.Stav == LodStav.NAKLADKA)
         {
             int volnoVLodi = lod.Capacity - lod.CurrentLoad;
@@ -1241,7 +1254,7 @@ public partial class MainView : UserControl
 
             lod.DobaCekaniDni++;
 
-            // Kontrola podmínky odletu podle strategie
+            // Vyhodnocení podmínky pro ukončení nakládky podle zvolené strategie lodi
             bool ukoncitNakladku = lod.Strategy switch
             {
                 LoadStrategies.FULL => lod.CurrentLoad >= lod.Capacity,
@@ -1283,7 +1296,7 @@ public partial class MainView : UserControl
         }
     }
 
-    // Nastaví jednotkový směrový vektor lodi a úhel natočení její ikony
+    // Vypočítá jednotkový směrový vektor lodi a úhel natočení její ikony ve stupních
     private static void AktualizujSmerLodi(Lod lod, double dx, double dy, double distance)
     {
         lod.DirX = dx / distance;
@@ -1291,7 +1304,7 @@ public partial class MainView : UserControl
         lod.HeadingAngleDeg = Math.Atan2(lod.DirY, lod.DirX) * (180.0 / Math.PI) + 90.0;
     }
 
-    // Náhodně zvolí další cíl podle vah pravděpodobnosti z odletové tabulky
+    // Vybere další cílové těleso náhodným losem podle vah pravděpodobnosti v odletové tabulce
     private string VyberDalsiDestinaci(string sourceBodyName)
     {
         if (CurrentScenario == null) return string.Empty;
@@ -1314,7 +1327,7 @@ public partial class MainView : UserControl
         return mozne[0].Target;
     }
 
-    // Započítá průlet lodi při vstupu do nového segmentu mřížky heat-mapy
+    // Započítá průlet lodi do příslušného segmentu mřížky heat-mapy při vstupu do nové buňky
     private void ZaznamenejPrůletDoMrizky(Lod lod)
     {
         double normX = (lod.CurrentX + _maxSystemRadius) / (2.0 * _maxSystemRadius);
@@ -1340,7 +1353,7 @@ public partial class MainView : UserControl
         }
     }
 
-    // Překreslí pixely bitmapy heat-mapy a aktualizuje hodnoty v legendě
+    // Přepočítá pixely rastrové heat-mapy z mřížky průletů a aktualizuje hodnoty v legendě
     private void AktualizujHeatmapBitmapu()
     {
         if (_heatmapBitmap == null || !_heatmapDirty) return;
@@ -1371,7 +1384,7 @@ public partial class MainView : UserControl
         }
     }
 
-    // Převede počet průletů segmentem na barvu BGRA (modrá -> zelená -> žlutá -> červená)
+    // Převede počet průletů buňkou na 32bitovou barvu BGRA (modrá -> zelená -> žlutá -> červená)
     private static uint VypoctiBarvuHeatmapy(int count, int maxCount)
     {
         if (count <= 0)
@@ -1412,6 +1425,7 @@ public partial class MainView : UserControl
             b = (byte)(40 * k);
         }
 
+        // Premultiplikovaná alfa složka vyžadovaná formátem Bgra8888
         byte a = (byte)(110 + t * 125);
         uint pr = (uint)((r * a) / 255);
         uint pg = (uint)((g * a) / 255);
@@ -1420,7 +1434,7 @@ public partial class MainView : UserControl
         return ((uint)a << 24) | (pr << 16) | (pg << 8) | pb;
     }
 
-    // Vykreslí čárový graf vývoje skladu vybraného tělesa s popsanými osami
+    // Vykreslí čárový graf vývoje zásob ve skladu vybraného tělesa včetně mřížky a popsaných os X a Y
     private void PrekresliGrafSkladu()
     {
         if (_selectedBody == null || WarehouseChartCanvas == null) return;
@@ -1446,7 +1460,7 @@ public partial class MainView : UserControl
         int maxVal = Math.Max(10, history.Max(p => p.Warehouse));
         int yAxisMax = (int)(Math.Ceiling(maxVal / 10.0) * 10);
 
-        // Mřížka a popisky osy Y
+        // Vodorovné čáry mřížky a číselné popisky osy Y
         int[] yTicks = { 0, yAxisMax / 2, yAxisMax };
         foreach (int val in yTicks)
         {
@@ -1485,7 +1499,7 @@ public partial class MainView : UserControl
         Canvas.SetTop(yAxisTitle, 1);
         WarehouseChartCanvas.Children.Add(yAxisTitle);
 
-        // Osy X a Y
+        // Hlavní osy X a Y grafu
         WarehouseChartCanvas.Children.Add(new Line
         {
             StartPoint = new Point(padLeft, padTop),
@@ -1501,7 +1515,7 @@ public partial class MainView : UserControl
             StrokeThickness = 1
         });
 
-        // Popisky osy X
+        // Časové popisky na ose X
         var startDateLabel = new TextBlock
         {
             Text = _startDate.AddDays(minDay).ToString("dd.MM."),
@@ -1532,7 +1546,7 @@ public partial class MainView : UserControl
         Canvas.SetTop(axisTitle, padTop + plotH + 4);
         WarehouseChartCanvas.Children.Add(axisTitle);
 
-        // Křivka vývoje
+        // Spojnicová křivka vývoje zásob
         var polyline = new Polyline
         {
             Stroke = Brush.Parse("#38BDF8"),
@@ -1553,6 +1567,7 @@ public partial class MainView : UserControl
         polyline.Points = points;
         WarehouseChartCanvas.Children.Add(polyline);
 
+        // Zvýrazňující bod aktuální hodnoty na konci křivky
         if (points.Count > 0)
         {
             var lastPt = points.Last();
@@ -1568,7 +1583,7 @@ public partial class MainView : UserControl
         }
     }
 
-    // Hlavní snímková smyčka: měří uplynulý čas, spouští simulační kroky a aktualizuje scénu
+    // Hlavní snímková smyčka: vypočítá uplynulý čas, vyvolá simulační kroky a překreslí polohu všech prvků na mapě
     private void RenderTimer_Tick(object? sender, EventArgs e)
     {
         if (CurrentScenario == null) return;
@@ -1584,7 +1599,7 @@ public partial class MainView : UserControl
             _totalSimDays += deltaDays;
         }
 
-        // Dohnání simulačních dnů podle reálně uplynulého času
+        // Spuštění diskrétních denních kroků simulace pro všechny uplynulé celé dny
         int targetSimDay = (int)Math.Floor(_totalSimDays);
         while (_completedSimDays < targetSimDay)
         {
@@ -1596,6 +1611,7 @@ public partial class MainView : UserControl
         double canvasH = SpaceCanvas.Bounds.Height > 0 ? SpaceCanvas.Bounds.Height : 600;
         double scale = VypoctiAktualniMeritko(canvasW, canvasH);
 
+        // Napasování rastrové vrstvy heat-mapy na aktuální měřítko a posun mapy
         if (_heatmapImage != null)
         {
             var (leftX, topY) = FyzikalniNaObrazovkove(-_maxSystemRadius, -_maxSystemRadius);
@@ -1606,10 +1622,10 @@ public partial class MainView : UserControl
             _heatmapImage.Height = mapPixelSize;
         }
 
-        // Animované pulzování výběrových kroužků v čase
+        // Harmonické pulzování výběrových prstenců
         double pulseOpacity = 0.55 + 0.45 * Math.Sin(nowSeconds * 6.0);
 
-        // Aktualizace vesmírných těles
+        // 1. Aktualizace poloh oběžných drah, těles a ukazatelů jejich skladů
         foreach (var body in CurrentScenario.Bodies)
         {
             if (!_bodyVisuals.TryGetValue(body, out var vis)) continue;
@@ -1663,7 +1679,7 @@ public partial class MainView : UserControl
             Canvas.SetTop(vis.WarehouseText, barY + 5);
         }
 
-        // Aktualizace pohybu, zážehu motorů a zobrazení lodí
+        // 2. Aktualizace plynulého pohybu, animace zážehu trysek a popisků transportních lodí
         foreach (var lod in CurrentScenario.Ships)
         {
             if (!_shipVisuals.TryGetValue(lod, out var vis)) continue;
@@ -1674,7 +1690,7 @@ public partial class MainView : UserControl
                 lod.CurrentY += lod.DirY * lod.Speed * deltaDays;
                 vis.Rotation.Angle = lod.HeadingAngleDeg;
 
-                // Animace plamene trysek při letu
+                // Animace mihotání plamenů motorů během letu
                 vis.EngineFlameGroup.IsVisible = !_isPaused;
                 double flicker = 1.15 + 0.35 * Math.Sin(nowSeconds * 28.0 + lod.Speed * 10.0);
                 vis.FlameScale.ScaleY = flicker;
@@ -1728,7 +1744,7 @@ public partial class MainView : UserControl
         AktualizujTrajektoriiVybraneLodi();
     }
 
-    // Vykreslí uletěnou a plánovanou trajektorii vybrané lodi a popisek ETA
+    // Aktualizuje uletěnou a plánovanou trajektorii vybrané lodi na mapě a plovoucí popisek ETA
     private void AktualizujTrajektoriiVybraneLodi()
     {
         if (_selectedShip == null || CurrentScenario == null ||
@@ -1778,7 +1794,7 @@ public partial class MainView : UserControl
         Canvas.SetTop(_selectedShipEtaLabel, currSY + 8);
     }
 
-    // Aktualizuje textové údaje o vybrané lodi v postranním panelu
+    // Aktualizuje textové informace o vybrané lodi v pravém postranním panelu
     private void AktualizujPanelVybraneLodi()
     {
         if (_selectedShip == null || CurrentScenario == null) return;
